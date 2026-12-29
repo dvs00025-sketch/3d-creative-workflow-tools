@@ -8,6 +8,7 @@ bl_info = {
     "category": "Object",
 }
 
+import uuid
 import bpy
 
 
@@ -44,10 +45,20 @@ class OBJECT_OT_organize_selected(bpy.types.Operator):
     def poll(cls, context):
         return context.mode == "OBJECT" and bool(context.selected_objects)
 
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self)
+
     def execute(self, context):
         objects = list(context.selected_objects)
         prefix = self.prefix.strip() or "Object"
         collection_name = unique_collection_name(self.collection_name)
+
+        # Give selected objects temporary unique names first. This prevents
+        # Blender's automatic suffixing when selected objects already use one
+        # of the final sequential names.
+        temporary_prefix = f"__creative_tmp_{uuid.uuid4().hex}"
+        for index, obj in enumerate(objects, start=1):
+            obj.name = f"{temporary_prefix}_{index}"
 
         collection = bpy.data.collections.new(collection_name)
         context.scene.collection.children.link(collection)
